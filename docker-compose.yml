@@ -1,0 +1,22 @@
+# Comptes et mots de passe de démonstration uniquement (usage local)
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: ebank
+      POSTGRES_PASSWORD: ebank
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports: ["127.0.0.1:8280:8080"]
+    volumes:
+      - ./infra/keycloak:/opt/keycloak/data/import
+volumes:
+  pgdata:
