@@ -1,0 +1,8 @@
+body { font-family: system-ui, sans-serif; max-width: 960px; margin: auto; padding: 16px; }
+header { display: flex; justify-content: space-between; align-items: center; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+th, td { border: 1px solid #ddd; padding: 6px; text-align: left; }
+input, button { padding: 6px; margin: 4px; }
+.cartes { display: flex; gap: 12px; }
+.cartes div { border: 1px solid #ddd; border-radius: 8px; padding: 12px; flex: 1; }
+.erreur { color: #b00020; }
