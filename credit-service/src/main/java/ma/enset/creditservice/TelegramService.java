@@ -2,7 +2,9 @@ package ma.enset.creditservice;
 
 import org.springframework.ai.mcp.annotation.McpTool;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
@@ -15,9 +17,11 @@ public class TelegramService {
 
     private final Map<String, Code> codes = new ConcurrentHashMap<>();
     private final TelegramLienRepository liens;
+    private final DemandeService demandes;
 
-    public TelegramService(TelegramLienRepository liens) {
+    public TelegramService(TelegramLienRepository liens, DemandeService demandes) {
         this.liens = liens;
+        this.demandes = demandes;
     }
 
     public String creerCode(Long customerId) {
@@ -33,5 +37,18 @@ public class TelegramService {
             return "Code invalide ou expiré.";
         liens.save(new TelegramLien(chatId, trouve.customerId()));
         return "Compte associé.";
+    }
+
+    @McpTool(description = "Déposer une demande de crédit confirmée par le client")
+    public String deposerDemandeTelegram(long chatId, double montant, int duree) {
+        var lien = liens.findById(chatId).orElse(null);
+        if (lien == null) return "Compte non associé. Utilisez /lier CODE.";
+        try {
+            Demande d = demandes.deposer(lien.getCustomerId(), BigDecimal.valueOf(montant), duree,
+                    Demande.Canal.TELEGRAM);
+            return "Demande enregistrée. Référence : " + d.getReference();
+        } catch (ResponseStatusException e) {
+            return e.getReason();
+        }
     }
 }
