@@ -116,6 +116,31 @@ curl -i -X PUT http://localhost:9999/demandes/$REF/decision -H "Authorization: B
 ```
 Les trois réponses attendues sont `403`.
 
+## Résultats de la démonstration complète
+
+Les deux demandes ont été déposées avec le compte de démonstration `client1`.
+
+| Canal | Référence | Montant | Durée | Statut final |
+|---|---|---:|---:|---|
+| Angular | `CR-73DF1E77` | 25 000 MAD | 36 mois | `EN_ATTENTE` |
+| Telegram | `CR-B6262368` | 20 000 MAD | 24 mois | `ACCEPTEE` |
+
+Le conseiller a accepté `CR-B6262368` avec le motif « Dossier complet pour la démonstration ». Le tableau de bord est passé de 2 demandes en attente et 0 acceptée à 1 en attente et 1 acceptée.
+
+![Tableau de bord conseiller après la décision sur CR-B6262368](docs/captures/demo-tableau-conseiller.jpg)
+
+Le consommateur `notification-service` a été arrêté avant la décision. L’événement `DECISION_PRISE` a été publié sur `credit-events` pendant l’arrêt. Le compte client est passé de 0 notification pour cette référence à 1 après le redémarrage.
+
+![Espace de client1 avec les deux demandes et une seule notification pour CR-B6262368](docs/captures/demo-client-notification.jpg)
+
+| Contrôle d’accès | Réponse observée |
+|---|---|
+| `client2` consulte `GET /demandes/CR-B6262368` | `403` |
+| `client1` consulte `GET /demandes/stats` | `403` |
+| `client1` appelle `PUT /demandes/CR-B6262368/decision` | `403` |
+
+Seul l’événement de décision `5816f13d-dd11-4e7c-8d5e-aff1f11c358d` a été rejoué, avec le même identifiant et la référence comme clé Kafka. L’offset consommé est passé de 3 à 4, avec un retard final de 0. Le nombre de notifications pour `CR-B6262368` est resté à 1, avec le même identifiant et le même horodatage.
+
 ## Captures d'écran
 Images prises sur les données de démonstration.
 

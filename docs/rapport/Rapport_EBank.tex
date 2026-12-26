@@ -24,9 +24,9 @@
 \newcommand{\code}[1]{\texttt{\detokenize{#1}}}
 \newcommand{\partie}[1]{\clearpage\section[#1]{\textcolor{enset}{#1}}}
 \newcommand{\feature}[1]{\subsection[#1]{\textcolor{enset}{#1}}}
-\newcommand{\capture}[3]{\par\medskip\noindent\begin{minipage}{\textwidth}\centering
-  \fbox{\includegraphics[width=#2\linewidth,height=0.4\textheight,keepaspectratio]{../captures/#1}}%
-  \captionof{figure}{#3}\end{minipage}\par}
+\newcommand{\capture}[4][0.4]{\par\medskip\noindent\begin{minipage}{\textwidth}\centering
+  \fbox{\includegraphics[width=#3\linewidth,height=#1\textheight,keepaspectratio]{../captures/#2}}%
+  \captionof{figure}{#4}\end{minipage}\par}
 \tikzset{boite/.style={draw=enset,fill=pale,rounded corners=2pt,align=center,font=\footnotesize,minimum height=9mm,minimum width=27mm},
   fleche/.style={-{Stealth},draw=muted}, et/.style={font=\scriptsize,fill=white,inner sep=1pt,align=center}}
 % diagrammes de séquence : \acteur{x}{nom}{hauteur}  \msg{de}{vers}{y}{texte}
@@ -64,7 +64,7 @@ Muhammad Irfan Wahyudi\par Mounir Marouane\par Saadali Abdelali\end{minipage}\hf
 {Année universitaire 2026--2027\par}
 \end{titlepage}
 \setcounter{page}{1}\hypersetup{pageanchor=true}
-\tableofcontents
+{\linespread{0.87}\selectfont\tableofcontents}
 
 \clearpage
 \section*{Introduction}\addcontentsline{toc}{section}{Introduction}
@@ -309,6 +309,50 @@ La commande \code{/statut} appelle l'outil MCP \code{mesDemandesTelegram}. Le se
 CR-0174B1A5 : 15000 MAD, EN_ATTENTE
 \end{verbatim}}
 
+\partie{Démonstration complète sur données fictives}
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+\feature{Dépôts et décision du conseiller}
+Les deux demandes ont été déposées avec le compte de démonstration \code{client1}.
+
+\begin{tabularx}{\linewidth}{@{}lL{35mm}l lY@{}}
+\toprule \textbf{Canal} & \textbf{Référence} & \textbf{Montant} & \textbf{Durée} & \textbf{Statut final}\\ \midrule
+Angular & \code{CR-73DF1E77} & 25\,000~MAD & 36 mois & \code{EN_ATTENTE}\\
+Telegram & \code{CR-B6262368} & 20\,000~MAD & 24 mois & \code{ACCEPTEE}\\
+\bottomrule
+\end{tabularx}
+
+Le conseiller a accepté la demande Telegram avec le motif \og Dossier complet pour la démonstration \fg{}. Le tableau de bord est passé de deux demandes en attente et zéro acceptée à une en attente et une acceptée.
+
+\capture[0.48]{demo-tableau-conseiller.jpg}{0.90}{Tableau de bord après la décision sur \code{CR-B6262368}.}
+
+\feature{Contrôles d'accès}
+\begin{tabularx}{\linewidth}{@{}Yl@{}}
+\toprule \textbf{Requête testée} & \textbf{Réponse}\\ \midrule
+\code{client2} consulte \code{GET /demandes/CR-B6262368} & \code{403}\\
+\code{client1} consulte \code{GET /demandes/stats} & \code{403}\\
+\code{client1} appelle \code{PUT /demandes/CR-B6262368/decision} & \code{403}\\
+\bottomrule
+\end{tabularx}
+
+\clearpage
+\feature{Notification après redémarrage et rejeu Kafka}
+Le consommateur \code{notification-service} a été arrêté avant la décision. L'événement \code{DECISION_PRISE} a été publié sur \code{credit-events} pendant l'arrêt et aucune notification n'était enregistrée pour cette référence. Après redémarrage, une notification est apparue dans l'espace de \code{client1}.
+
+\capture[0.48]{demo-client-notification.jpg}{0.90}{Statut accepté et notification unique pour \code{CR-B6262368} dans Angular.}
+
+Seule cette décision a été rejouée, avec le même identifiant \code{5816f13d-dd11-4e7c-8d5e-aff1f11c358d} et la référence comme clé Kafka.
+
+\begin{tabularx}{\linewidth}{@{}Yl l@{}}
+\toprule \textbf{Mesure} & \textbf{Avant rejeu} & \textbf{Après rejeu}\\ \midrule
+Offset consommé sur \code{credit-events} & 3 & 4\\
+Retard du groupe \code{notification-service} & 0 & 0\\
+Notifications pour \code{CR-B6262368} & 1 & 1\\
+\bottomrule
+\end{tabularx}
+
+La notification a conservé le même identifiant et le même horodatage après consommation du message rejoué.
+
+\addtocontents{toc}{\protect\setcounter{tocdepth}{2}}
 \partie{Tests et validations}
 Les tests automatisés couvrent la décision, les droits d'accès, la liaison, le dialogue, les doublons et le démarrage des services. Les quatre tests du module \code{ebank-bot} passent, dont deux sur la validation du montant et de la durée.
 
