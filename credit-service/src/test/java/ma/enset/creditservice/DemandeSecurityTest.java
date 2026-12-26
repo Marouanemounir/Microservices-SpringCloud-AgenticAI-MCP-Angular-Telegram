@@ -33,6 +33,7 @@ class DemandeSecurityTest {
         mvc.perform(get("/demandes")).andExpect(status().isUnauthorized());
         mvc.perform(get("/demandes/" + ref).with(client(1))).andExpect(status().isOk());
         mvc.perform(get("/demandes/" + ref).with(client(2))).andExpect(status().isForbidden());
+        mvc.perform(get("/demandes/stats").with(client(1))).andExpect(status().isForbidden());
         mvc.perform(put("/demandes/" + ref + "/decision").with(client(1))
                 .contentType("application/json").content("{\"accepte\":true,\"motif\":\"ok\"}"))
                 .andExpect(status().isForbidden());

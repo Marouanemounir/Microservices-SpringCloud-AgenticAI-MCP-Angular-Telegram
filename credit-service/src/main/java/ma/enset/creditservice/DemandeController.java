@@ -33,6 +33,13 @@ public class DemandeController {
         return conseiller(auth) ? service.toutes() : service.duClient(customerId(auth));
     }
 
+    @GetMapping("/stats")
+    @PreAuthorize("hasRole('CONSEILLER')")
+    public DemandeService.Stats stats(@RequestParam(required = false) java.time.LocalDate du,
+                                      @RequestParam(required = false) java.time.LocalDate au) {
+        return service.statistiques(du, au);
+    }
+
     @GetMapping("/{reference}")
     @PreAuthorize("hasAnyRole('CLIENT','CONSEILLER')")
     public Demande consulter(@PathVariable String reference, JwtAuthenticationToken auth) {

@@ -1,17 +1,18 @@
 import { Component } from '@angular/core';
 import { keycloak } from './api';
 import { Client } from './client';
+import { Conseiller } from './conseiller';
 
 @Component({
   selector: 'app-root',
-  imports: [Client],
+  imports: [Client, Conseiller],
   template: `
     <header>
       <h1>E-Bank</h1>
       <span>{{ user }} <button (click)="logout()">Déconnexion</button></span>
     </header>
     @if (client) { <app-client /> }
-    @if (conseiller) { <p>Espace conseiller</p> }
+    @if (conseiller) { <app-conseiller /> }
   `,
 })
 export class App {

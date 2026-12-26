@@ -7,7 +7,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.OptionalDouble;
 
 @Service
 @Transactional
@@ -48,6 +52,26 @@ public class DemandeService {
 
     public List<Demande> toutes() {
         return repository.findAll(Sort.by(Sort.Direction.DESC, "dateDepot"));
+    }
+
+    public record Stats(long enAttente, long acceptees, long refusees, Double delaiMoyenHeures) {}
+
+    // Période de dépôt : bornes incluses, facultatives
+    public Stats statistiques(LocalDate du, LocalDate au) {
+        ZoneId zone = ZoneId.systemDefault();
+        List<Demande> periode = repository.findAll().stream()
+                .filter(d -> du == null || !d.getDateDepot().isBefore(du.atStartOfDay(zone).toInstant()))
+                .filter(d -> au == null || d.getDateDepot().isBefore(au.plusDays(1).atStartOfDay(zone).toInstant()))
+                .toList();
+        OptionalDouble delai = periode.stream().filter(d -> d.getDateDecision() != null)
+                .mapToLong(d -> Duration.between(d.getDateDepot(), d.getDateDecision()).toSeconds())
+                .average();
+        return new Stats(compter(periode, Demande.Statut.EN_ATTENTE), compter(periode, Demande.Statut.ACCEPTEE),
+                compter(periode, Demande.Statut.REFUSEE), delai.isPresent() ? delai.getAsDouble() / 3600 : null);
+    }
+
+    private static long compter(List<Demande> demandes, Demande.Statut statut) {
+        return demandes.stream().filter(d -> d.getStatut() == statut).count();
     }
 
     private static ResponseStatusException erreur(HttpStatus status, String message) {
