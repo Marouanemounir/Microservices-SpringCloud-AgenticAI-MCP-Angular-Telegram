@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapport E-Bank</title><style>
+@page{size:A4;margin:16mm}body{font:11pt/1.45 system-ui,sans-serif;color:#1a1a1a}
+h1{font-size:24pt;margin:0}h2{font-size:14pt;border-bottom:2px solid #1f4e8c;color:#1f4e8c;margin-top:22px;break-after:avoid}
+table{border-collapse:collapse;width:100%;margin:8px 0}td,th{border:1px solid #bbb;padding:4px 7px;text-align:left;vertical-align:top}th{background:#eef3fa}
+figure{break-inside:avoid;margin:12px 0}img{width:100%;border:1px solid #ccc}figcaption{font-size:9.5pt;color:#555}
+.garde{height:250mm;display:flex;flex-direction:column;justify-content:center;text-align:center;break-after:page}
+svg{width:100%;font:12px system-ui,sans-serif}svg rect{fill:#eef3fa;stroke:#1f4e8c}svg line,svg polyline{stroke:#444;fill:none;marker-end:url(#f)}svg .l{fill:#333;font-size:10.5px}
+</style></head><body>
+<div class="garde"><h1>Projet E-Bank</h1><p style="font-size:15pt">Travail complémentaire en groupe<br>Parcours sécurisé de demande de crédit</p>
+<p>Encadrant : Pr. Mohamed YOUSSFI</p><p>Membres du groupe : <!--MEMBRES-->................................................</p>
+<p>Code source :<br><a href="https://github.com/irfanWh/Microservices-SpringCloud-AgenticAI-MCP-Angular-Telegram">github.com/irfanWh/Microservices-SpringCloud-AgenticAI-MCP-Angular-Telegram</a></p></div>
+
+<h2>1. Objectif</h2>
+<p>Compléter l'application E-Bank avec une demande de crédit, du dépôt par le client à la décision du conseiller. Le dépôt se fait depuis Angular ou depuis un chatbot Telegram via MCP.</p>
+
+<h2>2. Architecture</h2>
+<svg viewBox="0 0 700 430"><defs><marker id="f" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z"/></marker></defs>
+<g><rect x="10" y="20" width="120" height="40"/><rect x="290" y="20" width="120" height="40"/><rect x="560" y="20" width="130" height="40"/>
+<rect x="10" y="140" width="120" height="40"/><rect x="290" y="140" width="120" height="40"/><rect x="560" y="140" width="130" height="40"/>
+<rect x="290" y="260" width="120" height="40"/><rect x="560" y="260" width="130" height="40"/>
+<rect x="10" y="370" width="120" height="40"/><rect x="150" y="370" width="120" height="40"/><rect x="290" y="370" width="120" height="40"/><rect x="560" y="370" width="130" height="40"/></g>
+<g text-anchor="middle"><text x="70" y="45">Application Angular</text><text x="350" y="45">Keycloak</text><text x="625" y="45">Telegram (client)</text>
+<text x="70" y="165">API Gateway</text><text x="350" y="165">credit-service</text><text x="625" y="165">ebank-bot</text>
+<text x="350" y="285">Kafka</text><text x="625" y="285">ebank / customer</text>
+<text x="70" y="395">Eureka</text><text x="210" y="395">credit_db</text><text x="350" y="395">notification-service</text><text x="625" y="395">notification_db</text></g>
+<line x1="130" y1="40" x2="290" y2="40"/><line x1="70" y1="60" x2="70" y2="140"/><line x1="130" y1="160" x2="290" y2="160"/>
+<line x1="625" y1="60" x2="625" y2="140"/><line x1="560" y1="160" x2="410" y2="160"/><line x1="580" y1="140" x2="405" y2="60"/>
+<line x1="625" y1="180" x2="625" y2="260"/><line x1="350" y1="180" x2="350" y2="260"/><line x1="350" y1="300" x2="350" y2="370"/>
+<line x1="300" y1="180" x2="220" y2="370"/><polyline points="70,180 70,335 320,335 320,370"/><line x1="410" y1="390" x2="560" y2="390"/>
+<g class="l"><text x="155" y="33">OpenID Connect</text><text x="76" y="105">HTTP + JWT</text><text x="180" y="153">/demandes</text><text x="445" y="153">outil MCP</text>
+<text x="500" y="100">jeton du bot</text><text x="632" y="105">long polling</text><text x="632" y="225">MCP</text><text x="357" y="225">événements (outbox)</text>
+<text x="357" y="355">décisions</text><text x="78" y="328">/notifications</text></g></svg>
+<p>En local les échanges sont en HTTP. Chaque service vérifie les jetons Keycloak et s'enregistre dans Eureka.</p>
+<table><tr><th>Service</th><th>Rôle</th><th>Port</th></tr>
+<tr><td>discovery-service</td><td>Annuaire Eureka</td><td>8761</td></tr><tr><td>gateway-service</td><td>Point d'entrée, CORS</td><td>9999</td></tr>
+<tr><td>customer-service, ebank-service</td><td>Clients et comptes</td><td>8056, 8057</td></tr><tr><td>credit-service</td><td>Demandes, décisions, indicateurs, outils MCP</td><td>8059</td></tr>
+<tr><td>notification-service</td><td>Notifications issues de Kafka</td><td>8060</td></tr><tr><td>ebank-bot</td><td>Bot Telegram, client MCP</td><td>8058</td></tr></table>
+
+<h2>3. Les deux parcours de dépôt</h2>
+<p><b>Angular :</b> le client connecté saisit le montant et la durée, confirme, puis reçoit la référence. L'identité vient du jeton (<code>customer_id</code>), jamais du corps de la requête.</p>
+<p><b>Telegram :</b> le client génère dans Angular un code à usage unique (5 minutes) et l'envoie au bot (<code>/lier CODE</code>). Avec <code>/credit</code>, le bot demande le montant et la durée, récapitule et attend « OUI ». Il appelle alors l'outil MCP de dépôt. Le dialogue est piloté par du code Java, sans modèle IA, pour garantir la confirmation.</p>
+<p>Le même service valide les deux canaux : 1 000 à 500 000 MAD, 6 à 84 mois. Une demande reçoit le statut « En attente » ; la décision exige un motif et ne peut plus changer.</p>
+
+<h2>4. Événements Kafka et notifications</h2>
+<p>Topic <code>credit-events</code>, clé = référence, événements <code>DEMANDE_CREEE</code> et <code>DECISION_PRISE</code>. L'événement est écrit dans une table outbox dans la même transaction que la demande, puis publié. Le service de notifications utilise l'identifiant unique de l'événement comme clé primaire : un événement reçu deux fois ne crée qu'une notification.</p>
+
+<h2>5. Sécurité</h2>
+<table><tr><th>Rôle</th><th>Droits</th></tr><tr><td>CLIENT</td><td>Déposer, consulter ses demandes et notifications</td></tr>
+<tr><td>CONSEILLER</td><td>Consulter et traiter les demandes, tableau de bord</td></tr><tr><td>BOT</td><td>Appeler les outils MCP</td></tr></table>
+
+<h2>6. Extension choisie : suivi des demandes via Telegram</h2>
+<p>La commande <code>/statut</code> appelle un outil MCP qui retourne uniquement les demandes du client associé à la conversation.</p>
+
+<h2>7. Tests réalisés</h2>
+<table><tr><th>Scénario</th><th>Résultat</th></tr>
+<tr><td>Dépôt Angular, décision, tableau de bord, statut client</td><td>Conforme</td></tr>
+<tr><td>Dépôt, confirmation et suivi Telegram</td><td>Conforme avec un serveur Telegram simulé en local</td></tr>
+<tr><td>Dialogue Telegram interrompu</td><td>Aucune demande créée</td></tr>
+<tr><td>Autre client, tableau de bord ou décision par un client</td><td>403</td></tr>
+<tr><td>Consommateur arrêté pendant la décision</td><td>Notification reçue après redémarrage</td></tr>
+<tr><td>Rejeu d'un événement</td><td>Aucun doublon</td></tr></table>
+
+<h2>8. Captures d'écran</h2>
+<figure><img src="captures/1-connexion.png"><figcaption>Connexion Keycloak</figcaption></figure>
+<figure><img src="captures/2-depot-angular.png"><figcaption>Dépôt depuis Angular avec la référence</figcaption></figure>
+<figure><img src="captures/4-tableau-de-bord.png"><figcaption>Tableau de bord du conseiller</figcaption></figure>
+<figure><img src="captures/5-notification.png"><figcaption>Notification et statut dans l'espace client</figcaption></figure>
+<figure><img src="captures/6-refus-403.png"><figcaption>Refus d'accès (réponses de l'API)</figcaption></figure>
+<!--TELEGRAM-->
+
+<h2>9. Lancement et comptes de démonstration</h2>
+<p><code>docker compose up -d</code>, <code>mvn package</code>, lancer les services (ordre et détails dans le README), puis <code>cd web &amp;&amp; npm install &amp;&amp; npm start</code>.</p>
+<p>Comptes locaux : <code>client1</code>, <code>client2</code>, <code>conseiller</code> ; mot de passe <code>demo123</code>.</p>
+</body></html>

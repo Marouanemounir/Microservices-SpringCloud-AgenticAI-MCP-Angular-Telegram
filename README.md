@@ -2,6 +2,8 @@
 
 E-Bank : demande de crédit déposée depuis Angular ou Telegram, traitée par un conseiller.
 
+Rapport : [docs/Rapport_EBank.pdf](docs/Rapport_EBank.pdf)
+
 ## Architecture
 ```mermaid
 flowchart LR
