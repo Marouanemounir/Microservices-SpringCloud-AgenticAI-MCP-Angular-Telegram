@@ -115,29 +115,24 @@ curl -i -X PUT http://localhost:9999/demandes/$REF/decision -H "Authorization: B
 Les trois réponses attendues sont `403`.
 
 ## Captures d'écran
-Enregistrer chaque image dans `docs/captures/` sous le nom indiqué, puis retirer les marques
-de commentaire autour de sa ligne.
+Images prises sur les données de démonstration. La capture Telegram sera ajoutée dans
+`docs/captures/3-depot-telegram.png` (retirer alors les marques de commentaire autour de sa ligne).
 
 ### Connexion Keycloak
-Fichier : `1-connexion.png`
-<!-- ![Connexion Keycloak](docs/captures/1-connexion.png) -->
+![Connexion Keycloak](docs/captures/1-connexion.png)
 
 ### Dépôt depuis Angular
-Fichier : `2-depot-angular.png`
-<!-- ![Dépôt depuis Angular](docs/captures/2-depot-angular.png) -->
+![Dépôt depuis Angular](docs/captures/2-depot-angular.png)
 
 ### Dépôt depuis Telegram
 Fichier : `3-depot-telegram.png`
 <!-- ![Dépôt depuis Telegram](docs/captures/3-depot-telegram.png) -->
 
 ### Tableau de bord conseiller
-Fichier : `4-tableau-de-bord.png`
-<!-- ![Tableau de bord conseiller](docs/captures/4-tableau-de-bord.png) -->
+![Tableau de bord conseiller](docs/captures/4-tableau-de-bord.png)
 
 ### Notification du client
-Fichier : `5-notification.png`
-<!-- ![Notification du client](docs/captures/5-notification.png) -->
+![Notification du client](docs/captures/5-notification.png)
 
 ### Refus 403
-Fichier : `6-refus-403.png`
-<!-- ![Refus 403](docs/captures/6-refus-403.png) -->
+![Refus 403](docs/captures/6-refus-403.png)
