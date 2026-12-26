@@ -5,21 +5,26 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.List;
-import java.util.OptionalDouble;
+import java.util.*;
 
 @Service
 @Transactional
 public class DemandeService {
     private final DemandeRepository repository;
 
-    public DemandeService(DemandeRepository repository) {
+    private final EvenementRepository evenements;
+    private final JsonMapper json;
+
+    public DemandeService(DemandeRepository repository, EvenementRepository evenements, JsonMapper json) {
         this.repository = repository;
+        this.evenements = evenements;
+        this.json = json;
     }
 
     public Demande deposer(Long customerId, BigDecimal montant, int duree, Demande.Canal canal) {
@@ -28,7 +33,9 @@ public class DemandeService {
             throw erreur(HttpStatus.BAD_REQUEST, "Le montant doit être entre 1000 et 500000 MAD");
         if (duree < 6 || duree > 84)
             throw erreur(HttpStatus.BAD_REQUEST, "La durée doit être entre 6 et 84 mois");
-        return repository.save(new Demande(customerId, montant, duree, canal));
+        Demande demande = repository.save(new Demande(customerId, montant, duree, canal));
+        enregistrerEvenement("DEMANDE_CREEE", demande);
+        return demande;
     }
 
     public Demande decider(String reference, boolean accepte, String motif) {
@@ -38,7 +45,9 @@ public class DemandeService {
         if (demande.getStatut() != Demande.Statut.EN_ATTENTE)
             throw erreur(HttpStatus.CONFLICT, "Demande déjà traitée");
         demande.decider(accepte, motif);
-        return repository.saveAndFlush(demande);
+        repository.saveAndFlush(demande);
+        enregistrerEvenement("DECISION_PRISE", demande);
+        return demande;
     }
 
     public Demande trouver(String reference) {
@@ -52,6 +61,14 @@ public class DemandeService {
 
     public List<Demande> toutes() {
         return repository.findAll(Sort.by(Sort.Direction.DESC, "dateDepot"));
+    }
+
+    private void enregistrerEvenement(String type, Demande demande) {
+        String id = UUID.randomUUID().toString();
+        Map<String, Object> contenu = Map.of("eventId", id, "type", type, "reference", demande.getReference(),
+                "customerId", demande.getCustomerId(), "statut", demande.getStatut(),
+                "motif", Objects.toString(demande.getMotif(), ""));
+        evenements.save(new Evenement(id, demande.getReference(), json.writeValueAsString(contenu)));
     }
 
     public record Stats(long enAttente, long acceptees, long refusees, Double delaiMoyenHeures) {}

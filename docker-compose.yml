@@ -18,5 +18,8 @@ services:
     ports: ["127.0.0.1:8280:8080"]
     volumes:
       - ./infra/keycloak:/opt/keycloak/data/import
+  kafka:
+    image: apache/kafka:4.0.0
+    ports: ["127.0.0.1:9092:9092"]
 volumes:
   pgdata:

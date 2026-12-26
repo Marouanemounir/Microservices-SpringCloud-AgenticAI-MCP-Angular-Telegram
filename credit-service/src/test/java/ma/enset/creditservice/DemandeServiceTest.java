@@ -10,7 +10,8 @@ import java.math.BigDecimal;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:test", "spring.datasource.username=sa",
-        "spring.datasource.password=", "eureka.client.enabled=false"})
+        "spring.datasource.password=", "eureka.client.enabled=false",
+        "outbox.initial-delay=3600000", "spring.kafka.admin.auto-create=false"})
 class DemandeServiceTest {
     @Autowired
     DemandeService service;

@@ -15,7 +15,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:secu", "spring.datasource.username=sa",
-        "spring.datasource.password=", "eureka.client.enabled=false"})
+        "spring.datasource.password=", "eureka.client.enabled=false",
+        "outbox.initial-delay=3600000", "spring.kafka.admin.auto-create=false"})
 @AutoConfigureMockMvc
 class DemandeSecurityTest {
     @Autowired
