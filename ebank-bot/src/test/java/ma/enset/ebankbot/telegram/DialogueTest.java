@@ -27,4 +27,30 @@ class DialogueTest {
             dialogue.repondre(1, m);
         assertEquals(List.of("deposerDemandeTelegram"), appels);
     }
+
+    @Test
+    void unMontantInvalideNeFaitPasAvancerLeDialogue() {
+        dialogue.repondre(1, "/credit");
+        for (String montant : List.of("-15000", "15000,50", "15000 MAD", "15 00", "1234567890")) {
+            assertEquals("Indiquez un montant en MAD entiers, par exemple 20 000, ou /annuler.",
+                    dialogue.repondre(1, montant));
+        }
+        assertEquals(List.of(), appels);
+        assertEquals("Sur combien de mois ?", dialogue.repondre(1, "15\u202F000"));
+    }
+
+    @Test
+    void uneDureeInvalideDoitEtreCorrigeeAvantLaConfirmation() {
+        dialogue.repondre(1, "/credit");
+        dialogue.repondre(1, "15000");
+        for (String duree : List.of("-24", "2,4", "2 4", "24 mois", "OUI")) {
+            assertEquals("Indiquez une durée en mois entiers, par exemple 24, ou /annuler.",
+                    dialogue.repondre(1, duree));
+        }
+        assertEquals(List.of(), appels);
+        assertEquals("Récapitulatif : 15000 MAD sur 24 mois. Répondez OUI pour confirmer.",
+                dialogue.repondre(1, "24"));
+        assertEquals("ok", dialogue.repondre(1, "OUI"));
+        assertEquals(List.of("deposerDemandeTelegram"), appels);
+    }
 }
