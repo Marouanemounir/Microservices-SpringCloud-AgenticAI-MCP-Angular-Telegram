@@ -15,6 +15,9 @@ import { Demande } from './demande';
       <button>Déposer</button>
     </form>
     <p>{{ message() }}</p>
+    <h2>Telegram</h2>
+    <button (click)="lier()">Associer mon compte Telegram</button>
+    @if (code()) { <p>Envoyez au bot : <b>/lier {{ code() }}</b> (valable 5 minutes)</p> }
     <h2>Notifications</h2>
     <ul>
       @for (n of notifications(); track n.eventId) { <li>{{ n.date | date: 'short' }} : {{ n.message }}</li> }
@@ -35,6 +38,7 @@ export class Client {
   duree?: number;
   demandes = signal<Demande[]>([]);
   message = signal('');
+  code = signal('');
   notifications = signal<{ eventId: string; message: string; date: string }[]>([]);
 
   constructor() {
@@ -44,6 +48,10 @@ export class Client {
   async charger() {
     this.demandes.set(await api<Demande[]>('/demandes'));
     this.notifications.set(await api('/notifications'));
+  }
+
+  async lier() {
+    this.code.set((await api<{ code: string }>('/telegram/code', 'POST')).code);
   }
 
   async deposer() {

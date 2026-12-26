@@ -6,6 +6,8 @@ import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.stereotype.Service;
 
+import java.util.Arrays;
+
 @Service
 public class EbankAIAgent {
     private ChatClient chatClient;
@@ -18,7 +20,9 @@ public class EbankAIAgent {
                         Si aucun contexte n'est fourni, répond avec JE NÉ SAIS PAS
                         """)
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(chatMemory).build())
-                .defaultTools(tools)
+                .defaultToolCallbacks(Arrays.stream(tools.getToolCallbacks())
+                        .filter(t -> !t.getToolDefinition().name().contains("Telegram"))
+                        .toList())
                 .build();
     }
     public String chat(String query){
