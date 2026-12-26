@@ -1,0 +1,330 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\frenchsetup{SmallCapsFigTabCaptions=false}
+\usepackage{lmodern}
+\usepackage[a4paper,left=20mm,right=20mm,top=22mm,bottom=20mm,headheight=16pt]{geometry}
+\usepackage{graphicx,xcolor,booktabs,tabularx,array,caption,fancyhdr,eso-pic,tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage{hyperref}
+\definecolor{enset}{HTML}{005277}
+\definecolor{muted}{HTML}{425670}
+\definecolor{pale}{HTML}{EEF5FA}
+\hypersetup{colorlinks=true,linkcolor=enset,urlcolor=enset,pdftitle={E-Bank - Rapport de projet ENSET},
+  pdfauthor={Muhammad Irfan Wahyudi, Mounir Marouane, Saadali Abdelali}}
+\addto\captionsfrench{\renewcommand{\tablename}{Tableau}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt plus 2pt minus 1pt}
+\setlength{\emergencystretch}{2em}
+\renewcommand{\arraystretch}{1.22}
+\setcounter{tocdepth}{2}
+\captionsetup{hypcap=false,font=small,labelfont={bf,color=enset},textfont={color=muted},skip=6pt}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\partie}[1]{\clearpage\section[#1]{\textcolor{enset}{#1}}}
+\newcommand{\feature}[1]{\subsection[#1]{\textcolor{enset}{#1}}}
+\newcommand{\capture}[3]{\par\medskip\noindent\begin{minipage}{\textwidth}\centering
+  \fbox{\includegraphics[width=#2\linewidth,height=0.4\textheight,keepaspectratio]{../captures/#1}}%
+  \captionof{figure}{#3}\end{minipage}\par}
+\tikzset{boite/.style={draw=enset,fill=pale,rounded corners=2pt,align=center,font=\footnotesize,minimum height=9mm,minimum width=27mm},
+  fleche/.style={-{Stealth},draw=muted}, et/.style={font=\scriptsize,fill=white,inner sep=1pt,align=center}}
+% diagrammes de séquence : \acteur{x}{nom}{hauteur}  \msg{de}{vers}{y}{texte}
+\newcommand{\acteur}[3]{\node[boite,minimum width=23mm] at (#1,0) {#2};\draw[dashed,draw=muted] (#1,-0.45)--(#1,-#3);}
+\newcommand{\msg}[4]{\draw[fleche] (#1,-#3)--node[above,font=\scriptsize]{#4}(#2,-#3);}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\color{enset}E-Bank \enspace\textbar\enspace Rapport de projet}
+\fancyhead[R]{\small\color{muted}Wahyudi -- Marouane -- Abdelali}
+\fancyfoot[C]{\small\color{muted}\thepage}
+
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\AddToShipoutPictureBG*{\AtPageLowerLeft{\color{enset}\rule{1.65mm}{\paperheight}}%
+  \AtPageLowerLeft{\hspace*{\dimexpr\paperwidth-1.65mm\relax}\color{enset}\rule{1.65mm}{\paperheight}}}
+\centering
+\vspace*{8mm}
+\includegraphics[width=54mm]{figures/logo-enset.png}\par\vspace{7mm}
+{\Large\bfseries École Normale Supérieure de l'Enseignement Technique\par de Mohammedia\par}\vspace{4mm}
+{\large Université Hassan II de Casablanca\par}
+{Département Mathématique et Informatique \textendash{} Cycle ingénieur II-BDCC\par}
+\vfill
+{\color{enset}\rule{0.91\textwidth}{0.8pt}\par}\vspace{7mm}
+{\Large\color{enset}RAPPORT DE PROJET\par}\vspace{3mm}
+{\fontsize{35}{40}\selectfont\bfseries E-Bank\par}\vspace{3mm}
+{\Large Parcours sécurisé de demande de crédit\par}\vspace{3mm}
+{Microservices Spring Cloud, Angular, Keycloak, Kafka, Telegram et MCP\par}\vspace{7mm}
+{\color{enset}\rule{0.91\textwidth}{0.8pt}\par}
+\vfill
+\begin{minipage}[t]{0.47\textwidth}\raggedright\textbf{Réalisé par}\par
+Muhammad Irfan Wahyudi\par Mounir Marouane\par Saadali Abdelali\end{minipage}\hfill
+\begin{minipage}[t]{0.47\textwidth}\raggedleft\textbf{Enseignant}\par Pr. Mohamed Youssfi\end{minipage}\par
+\vspace{11mm}
+{\large\bfseries Module Systèmes distribués agentiques\par}\vspace{4mm}
+{Année universitaire 2026--2027\par}
+\end{titlepage}
+\setcounter{page}{1}\hypersetup{pageanchor=true}
+\tableofcontents
+
+\clearpage
+\section*{Introduction}\addcontentsline{toc}{section}{Introduction}
+E-Bank est une application bancaire distribuée composée à l'origine d'un annuaire Eureka, d'une passerelle, des services clients et comptes, et d'un assistant conversationnel relié à ces services par le protocole MCP (\emph{Model Context Protocol}). Le travail complémentaire ajoute un parcours sécurisé de demande de crédit, depuis le dépôt par le client jusqu'à la décision du conseiller.
+
+Deux modes de dépôt sont proposés : un formulaire Angular et un chatbot Telegram qui transmet la demande par un outil MCP. Les deux canaux aboutissent au même microservice, qui applique les mêmes règles et rattache chaque demande à l'identité vérifiée du client. Les créations et les décisions sont publiées dans Apache Kafka ; un service de notifications les consomme. La connexion et les droits reposent sur Keycloak, OpenID Connect et Spring Security.
+
+Ce rapport présente la conception, l'implémentation, les règles de sécurité et les vérifications effectuées. Les données utilisées sont fictives. Le code source est disponible sur \href{https://github.com/irfanWh/Microservices-SpringCloud-AgenticAI-MCP-Angular-Telegram}{GitHub}.
+
+\partie{Préparation et organisation du projet}
+Le dépôt contient un réacteur Maven et une application Angular dans \code{web/}. L'infrastructure (PostgreSQL, Keycloak, Kafka) est décrite dans \code{docker-compose.yml}.
+
+\begin{tabularx}{\linewidth}{@{}L{44mm}Y@{}}
+\toprule \textbf{Module} & \textbf{Responsabilité}\\ \midrule
+\code{discovery-service} & Annuaire Eureka des instances.\\
+\code{gateway-service} & Point d'entrée unique, routage et CORS.\\
+\code{customer-service} & Gestion des clients, outils MCP.\\
+\code{ebank-service} & Gestion des comptes, appel des clients par OpenFeign, outils MCP.\\
+\code{credit-service} & Demandes de crédit, décisions, indicateurs, outbox, outils MCP (nouveau).\\
+\code{notification-service} & Consommation Kafka et notifications (nouveau).\\
+\code{ebank-bot} & Assistant Spring AI, bot Telegram, client MCP.\\
+\code{common-security} & Configuration de sécurité partagée (nouveau).\\
+\code{web} & Application Angular client et conseiller (nouveau).\\
+\bottomrule
+\end{tabularx}
+
+Le socle technique associe Java~21, Spring Boot~4.1.2, Spring Cloud~2025.1.4, Spring AI~2.0.1, Angular~21, PostgreSQL~17, Apache Kafka~4.0 et Keycloak~26.3.
+
+\feature{Démarche}
+Le développement a suivi des étapes successives, chacune enregistrée dans Git : modules Maven, infrastructure, service de crédit, sécurité, passerelle, interface Angular, tableau de bord, événements Kafka, notifications, liaison Telegram, dépôt confirmé, suivi et documentation.
+
+\partie{Architecture technique}
+\feature{Architecture distribuée}
+\begin{center}
+\begin{tikzpicture}
+\node[boite] (ng) at (0,0) {Angular};
+\node[boite] (kc) at (5.4,0) {Keycloak};
+\node[boite] (tg) at (11.4,0) {Telegram};
+\node[boite] (gw) at (0,-2.6) {API Gateway};
+\node[boite] (cr) at (5.4,-2.6) {credit-service};
+\node[boite] (bot) at (11.4,-2.6) {ebank-bot};
+\node[boite] (cdb) at (2.2,-4.7) {credit\_db};
+\node[boite] (kf) at (5.4,-5.8) {Kafka};
+\node[boite] (ex) at (11.4,-4.7) {customer-service\\ebank-service};
+\node[boite] (no) at (5.4,-8) {notification-service};
+\node[boite] (ndb) at (11.4,-8) {notification\_db};
+\draw[fleche] (ng)--node[et]{OpenID Connect}(kc);
+\draw[fleche] (ng)--node[et]{REST + JWT}(gw);
+\draw[fleche] (gw)--node[et]{/demandes}(cr);
+\draw[fleche] (tg)--node[et]{long polling}(bot);
+\draw[fleche] (bot)--node[et]{outil MCP}(cr);
+\draw[fleche] (bot)--node[et]{jeton de service}(kc);
+\draw[fleche] (bot)--node[et]{MCP}(ex);
+\draw[fleche] (cr)--(cdb);
+\draw[fleche] (cr)--node[et]{événements (outbox)}(kf);
+\draw[fleche] (kf)--node[et]{décisions}(no);
+\draw[fleche] (gw)|-node[et,near end]{/notifications}(no);
+\draw[fleche] (no)--(ndb);
+\end{tikzpicture}
+\captionof{figure}{Architecture E-Bank : parcours de dépôt, Keycloak, appels MCP et échanges Kafka. Tous les services s'enregistrent dans Eureka.}
+\end{center}
+
+\feature{Deux chemins de dépôt}
+\textbf{Canal Web.} Angular appelle \code{POST /demandes} à travers la passerelle avec le jeton JWT du client.
+
+\textbf{Canal Telegram.} Le bot conduit le dialogue puis appelle un outil MCP du service de crédit avec son propre jeton de service.
+
+\clearpage
+\feature{Diagramme de classes du domaine de crédit}
+\begin{center}
+\begin{tikzpicture}[uml/.style={draw=enset,fill=pale,font=\scriptsize,align=left,inner sep=5pt}]
+\node[uml] (d) at (0,0) {\textbf{Demande}\\[4pt]reference : String\\customerId : Long\\montant : BigDecimal\\duree : int\\canal : ANGULAR, TELEGRAM\\statut : EN\_ATTENTE, ACCEPTEE, REFUSEE\\motif : String\\dateDepot, dateDecision : Instant\\version : Long};
+\node[uml] (s) at (7.6,0) {\textbf{DemandeService}\\[4pt]deposer()\\decider()\\trouver()\\duClient()\\statistiques()};
+\node[uml] (e) at (0,-4.6) {\textbf{Evenement} (outbox)\\[4pt]id : String\\reference : String\\contenu : JSON\\publie : boolean};
+\node[uml] (l) at (7.6,-4.6) {\textbf{TelegramLien}\\[4pt]chatId : Long\\customerId : Long};
+\node[uml] (t) at (12.4,-2.3) {\textbf{TelegramService}\\(outils MCP)};
+\draw[fleche] (s)--node[et]{gère}(d);
+\draw[fleche] (s)--node[et]{enregistre}(e);
+\draw[fleche] (t)--(s);\draw[fleche] (t)--(l);
+\end{tikzpicture}
+\captionof{figure}{Principales classes du service de crédit.}
+\end{center}
+
+\partie{Microservice de demandes de crédit}
+Le service possède sa propre base PostgreSQL. Une demande enregistrée reçoit une référence du type \code{CR-1A2B3C4D} et le statut \og En attente \fg{}.
+
+\feature{Règles métier}
+\begin{itemize}
+\item Montant compris entre 1\,000 et 500\,000~MAD ; durée entre 6 et 84 mois. Ces bornes sont un choix du groupe, l'énoncé n'en fixant pas.
+\item La décision (accepter ou refuser) exige un motif.
+\item Une demande traitée conserve sa décision : une seconde décision est rejetée (\texttt{409}). Un numéro de version protège contre deux décisions simultanées.
+\end{itemize}
+
+\feature{Contrats de l'API}
+\begin{tabularx}{\linewidth}{@{}L{68mm}L{28mm}Y@{}}
+\toprule \textbf{Route} & \textbf{Rôle} & \textbf{Usage}\\ \midrule
+\code{POST /demandes} & CLIENT & Déposer une demande.\\
+\code{GET /demandes} & les deux & Ses demandes, ou toutes pour le conseiller.\\
+\code{GET /demandes/{reference}} & les deux & Consulter une demande autorisée.\\
+\code{PUT /demandes/{reference}/decision} & CONSEILLER & Accepter ou refuser.\\
+\code{GET /demandes/stats?du=&au=} & CONSEILLER & Indicateurs sur une période.\\
+\code{POST /telegram/code} & CLIENT & Code de liaison Telegram.\\
+\bottomrule
+\end{tabularx}
+
+\feature{Exemple de dépôt}
+{\small\begin{verbatim}
+POST /demandes                      Authorization: Bearer <jeton client>
+{ "montant": 25000, "duree": 48 }
+
+HTTP/1.1 200
+{ "reference": "CR-D0B5278C", "statut": "EN_ATTENTE", "canal": "ANGULAR",
+  "customerId": 1, "montant": 25000, "duree": 48 }
+\end{verbatim}}
+L'identifiant du client n'est jamais lu dans le corps de la requête : il provient du jeton.
+
+\partie{Dépôt depuis Angular}
+L'application redirige vers Keycloak (flux Authorization Code avec PKCE). Le client saisit le montant et la durée, confirme, puis reçoit la référence. Ses demandes et ses notifications sont affichées sur la même page.
+
+\begin{center}\begin{tikzpicture}
+\acteur{0}{Client}{5.4}\acteur{3.8}{Angular}{5.4}\acteur{7.6}{Gateway}{5.4}\acteur{11.4}{credit-service}{5.4}\acteur{15}{Kafka}{5.4}
+\msg{0}{3.8}{1.1}{montant, durée}\msg{3.8}{0}{1.8}{confirmation ?}\msg{0}{3.8}{2.4}{oui}
+\msg{3.8}{7.6}{3.0}{POST /demandes}\msg{7.6}{11.4}{3.5}{+ JWT}\msg{11.4}{15}{4.4}{DEMANDE\_CREEE}\msg{11.4}{3.8}{5.0}{référence}
+\end{tikzpicture}\captionof{figure}{Séquence du dépôt depuis Angular (la publication Kafka est asynchrone).}\end{center}
+
+\capture{1-connexion.png}{0.75}{Connexion par Keycloak.}
+\capture{2-depot-angular.png}{0.9}{Dépôt depuis Angular : la référence est affichée au client.}
+
+\partie{Dépôt depuis Telegram via MCP}
+\feature{Association du compte}
+Depuis sa session Angular authentifiée, le client demande un code à usage unique valable cinq minutes, puis envoie \code{/lier CODE} au bot. Le serveur conserve l'association entre la conversation et le client. Seules les conversations privées sont acceptées.
+
+\feature{Dialogue et confirmation}
+\begin{tabularx}{\linewidth}{@{}L{45mm}Y@{}}
+\toprule \textbf{Message du client} & \textbf{Réaction du bot}\\ \midrule
+\code{/credit} & Demande le montant.\\
+Montant, puis durée & Récapitule et attend \og OUI \fg{}.\\
+\code{OUI} & Appelle l'outil MCP de dépôt et renvoie la référence.\\
+Autre réponse ou \code{/annuler} & Annule : aucune demande n'est créée.\\
+\bottomrule
+\end{tabularx}
+
+Le dialogue est piloté par du code Java et non par un modèle de langage : la confirmation explicite est ainsi garantie par le programme.
+
+\feature{Outils MCP}
+\begin{tabularx}{\linewidth}{@{}L{56mm}Y@{}}
+\toprule \textbf{Outil} & \textbf{Rôle}\\ \midrule
+\code{associerTelegram} & Vérifie le code et enregistre le lien.\\
+\code{deposerDemandeTelegram} & Retrouve le client lié et dépose la demande.\\
+\code{mesDemandesTelegram} & Liste les demandes de ce client.\\
+\bottomrule
+\end{tabularx}
+
+Aucun outil ne reçoit d'identifiant client : le serveur le déduit de la conversation liée. L'agent IA du conseiller n'a pas accès à ces outils.
+
+\clearpage
+\begin{center}\begin{tikzpicture}
+\acteur{0}{Client}{7}\acteur{4}{Angular}{7}\acteur{9}{ebank-bot}{7}\acteur{14}{credit-service}{7}
+\msg{0}{4}{1.0}{demander un code}\msg{4}{14}{1.6}{POST /telegram/code}\msg{14}{0}{2.2}{code}
+\msg{0}{9}{2.8}{/lier CODE}\msg{9}{14}{3.4}{associerTelegram}
+\msg{0}{9}{4.0}{/credit, montant, durée}\msg{9}{0}{4.6}{récapitulatif}\msg{0}{9}{5.2}{OUI}
+\msg{9}{14}{5.8}{deposerDemandeTelegram}\msg{14}{9}{6.4}{référence}\msg{9}{0}{6.9}{référence}
+\end{tikzpicture}\captionof{figure}{Séquence de la liaison et du dépôt depuis Telegram.}\end{center}
+\IfFileExists{../captures/3-depot-telegram.png}{\capture{3-depot-telegram.png}{0.7}{Conversation Telegram avec confirmation.}}{}
+
+\partie{Tableau de bord du conseiller}
+Le conseiller voit le nombre de demandes en attente, acceptées et refusées, ainsi que le délai moyen entre dépôt et décision pour les demandes traitées. Un filtre porte sur la période de dépôt, bornes incluses. Les deux canaux alimentent les mêmes indicateurs. Il accepte ou refuse chaque demande en attente en saisissant un motif.
+
+\capture{4-tableau-de-bord.png}{0.95}{Tableau de bord : indicateurs, demandes et décisions des deux canaux.}
+
+\partie{Événements Kafka et notifications}
+\feature{Publication avec une table outbox}
+L'événement est écrit dans la même transaction que la demande ou la décision. Un publicateur périodique l'envoie ensuite au topic \code{credit-events}, avec la référence comme clé, puis le marque publié. Si Kafka est indisponible, l'événement reste en base et sera renvoyé.
+
+{\small\begin{verbatim}
+for (Evenement e : repository.findByPublieFalseOrderByDate()) {
+    kafka.send("credit-events", e.getReference(), e.getContenu())
+         .get(10, TimeUnit.SECONDS);
+    e.marquerPublie();
+    repository.save(e);
+}
+\end{verbatim}}
+Les types publiés sont \code{DEMANDE_CREEE} et \code{DECISION_PRISE}, chacun avec un identifiant unique \code{eventId}.
+
+\feature{Notifications sans doublons}
+Le service de notifications consomme les décisions. L'\code{eventId} est la clé primaire de la notification : un événement reçu plusieurs fois ne produit qu'une ligne. Sa base persistante conserve les notifications après un redémarrage.
+
+\capture{5-notification.png}{0.85}{Notifications et statuts dans l'espace client.}
+
+\partie{Sécurité du système distribué}
+\feature{Authentification et rôles}
+Keycloak gère le realm \code{ebank}. Chaque service vérifie la signature du jeton JWT et applique les droits côté serveur. L'attribut \code{customer_id}, modifiable uniquement par l'administrateur, relie le compte au client.
+
+\begin{tabularx}{\linewidth}{@{}YL{22mm}L{28mm}L{15mm}@{}}
+\toprule \textbf{Opération} & \textbf{CLIENT} & \textbf{CONSEILLER} & \textbf{BOT}\\ \midrule
+Déposer une demande & Oui & Non & Par MCP\\
+Consulter des demandes & Les siennes & Toutes & Client lié\\
+Décider, voir le tableau de bord & Non & Oui & Non\\
+Appeler les points d'accès MCP & Non & Non & Oui\\
+\bottomrule
+\end{tabularx}
+
+\feature{Communications du bot}
+Le bot obtient un jeton par le flux \emph{client credentials} et l'ajoute à chaque requête MCP. Un appel MCP sans jeton reçoit \texttt{401} ; avec un jeton client, \texttt{403}.
+
+\feature{Limites}
+L'environnement est local, en HTTP, avec des mots de passe et un secret de démonstration présents dans le dépôt. Un déploiement réel demanderait TLS, des secrets externes et un audit des accès.
+
+\partie{Services techniques et déploiement}
+\begin{tabularx}{\linewidth}{@{}L{58mm}L{24mm}Y@{}}
+\toprule \textbf{Composant} & \textbf{Port} & \textbf{Usage}\\ \midrule
+Application Angular & 4200 & Interface Web.\\
+API Gateway & 9999 & Routage et CORS.\\
+Eureka & 8761 & Découverte des services.\\
+customer / ebank & 8056 / 8057 & Clients et comptes.\\
+ebank-bot & 8058 & Assistant et bot Telegram.\\
+credit / notification & 8059 / 8060 & Crédit et notifications.\\
+Keycloak & 8280 & Authentification.\\
+PostgreSQL / Kafka & 5432 / 9092 & Données et événements.\\
+\bottomrule
+\end{tabularx}
+
+{\small\begin{verbatim}
+docker compose up -d
+mvn package
+java -jar <service>/target/<service>-0.0.1-SNAPSHOT.jar
+cd web && npm install && npm start
+\end{verbatim}}
+L'ordre de lancement des services est détaillé dans le fichier \code{README.md}. Les jetons Telegram et OpenAI sont fournis par variables d'environnement.
+
+\partie{Extension : suivi des demandes via Telegram}
+La commande \code{/statut} appelle l'outil MCP \code{mesDemandesTelegram}. Le service retrouve le client associé à la conversation et ne retourne que ses demandes, avec la référence, le montant et le statut. Une conversation non associée reçoit une invitation à lier son compte.
+
+{\small\begin{verbatim}
+/statut
+CR-0174B1A5 : 15000 MAD, EN_ATTENTE
+\end{verbatim}}
+
+\partie{Tests et validations}
+La commande \code{mvn package} exécute 11 tests automatisés, tous réussis : règles de décision, droits d'accès, code de liaison, confirmation du dialogue, absence de doublon et démarrage des services existants.
+
+\begin{tabularx}{\linewidth}{@{}YL{70mm}@{}}
+\toprule \textbf{Vérification} & \textbf{Résultat observé}\\ \midrule
+Dépôt Angular, décision, tableau de bord & Conforme dans le navigateur.\\
+Liaison, dépôt, annulation et suivi Telegram & Conforme avec un serveur Telegram simulé en local.\\
+Dialogue interrompu & Aucune demande créée.\\
+Autre client ; client sur tableau de bord ou décision & \texttt{403}.\\
+Décision avec le consommateur arrêté & Notification reçue après redémarrage.\\
+Rejeu d'un événement & Aucun doublon.\\
+\bottomrule
+\end{tabularx}
+
+\capture{6-refus-403.png}{0.8}{Réponses de l'API aux accès interdits.}
+
+\section*{Conclusion}\addcontentsline{toc}{section}{Conclusion}
+Le parcours de crédit relie deux canaux de dépôt à un même service, avec une identité vérifiée et des droits appliqués côté serveur. L'outbox et la consommation idempotente rendent les notifications robustes aux arrêts et aux rejeux. Le protocole MCP permet au chatbot d'agir sur le système sans manipuler l'identité du client. Les perspectives sont un dialogue en langage naturel, la conteneurisation des services et un déploiement chiffré.
+
+\section*{Sources du rapport}\addcontentsline{toc}{section}{Sources du rapport}
+\begin{itemize}
+\item Pr. Mohamed Youssfi, \emph{Projet E-Bank -- Travail complémentaire en groupe}, énoncé fourni.
+\item \href{https://github.com/irfanWh/Microservices-SpringCloud-AgenticAI-MCP-Angular-Telegram}{Dépôt E-Bank} : code source, configuration et captures dans \code{docs/captures/}.
+\end{itemize}
+\end{document}

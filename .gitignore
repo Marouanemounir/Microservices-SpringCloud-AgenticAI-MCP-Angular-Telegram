@@ -36,3 +36,4 @@ build/
 .env
 node_modules/
 .angular/
+docs/rapport/build/
