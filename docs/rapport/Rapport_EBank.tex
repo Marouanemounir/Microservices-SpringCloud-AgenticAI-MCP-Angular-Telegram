@@ -228,7 +228,13 @@ Aucun outil ne reçoit d'identifiant client : le serveur le déduit de la conver
 \msg{0}{9}{4.0}{/credit, montant, durée}\msg{9}{0}{4.6}{récapitulatif}\msg{0}{9}{5.2}{OUI}
 \msg{9}{14}{5.8}{deposerDemandeTelegram}\msg{14}{9}{6.4}{référence}\msg{9}{0}{6.9}{référence}
 \end{tikzpicture}\captionof{figure}{Séquence de la liaison et du dépôt depuis Telegram.}\end{center}
-\IfFileExists{../captures/3-depot-telegram.png}{\capture{3-depot-telegram.png}{0.7}{Conversation Telegram avec confirmation.}}{}
+
+\clearpage
+\feature{Validation sur Telegram}
+Avec le compte de démonstration \code{client1}, le bot Telegram a enregistré une demande de 20\,000~MAD sur 24 mois après confirmation. La commande \code{/statut} et l'espace client Angular affichent la même référence \code{CR-B6262368} au statut \code{EN_ATTENTE}.
+
+\capture{3-depot-telegram.png}{0.72}{Liaison du compte, confirmation du dépôt et consultation du statut dans Telegram.}
+\capture{3b-demande-telegram-angular.png}{0.98}{Demande issue de Telegram dans l'espace client Angular.}
 
 \partie{Tableau de bord du conseiller}
 Le conseiller voit le nombre de demandes en attente, acceptées et refusées, ainsi que le délai moyen entre dépôt et décision pour les demandes traitées. Un filtre porte sur la période de dépôt, bornes incluses. Les deux canaux alimentent les mêmes indicateurs. Il accepte ou refuse chaque demande en attente en saisissant un motif.
@@ -304,20 +310,20 @@ CR-0174B1A5 : 15000 MAD, EN_ATTENTE
 \end{verbatim}}
 
 \partie{Tests et validations}
-La commande \code{mvn package} exécute 11 tests automatisés, tous réussis : règles de décision, droits d'accès, code de liaison, confirmation du dialogue, absence de doublon et démarrage des services existants.
+Les tests automatisés couvrent la décision, les droits d'accès, la liaison, le dialogue, les doublons et le démarrage des services. Les quatre tests du module \code{ebank-bot} passent, dont deux sur la validation du montant et de la durée.
 
 \begin{tabularx}{\linewidth}{@{}YL{70mm}@{}}
 \toprule \textbf{Vérification} & \textbf{Résultat observé}\\ \midrule
 Dépôt Angular, décision, tableau de bord & Conforme dans le navigateur.\\
-Liaison, dépôt, annulation et suivi Telegram & Conforme avec un serveur Telegram simulé en local.\\
-Dialogue interrompu & Aucune demande créée.\\
+Liaison, dépôt, annulation et suivi Telegram & Vérifiés avec le bot Telegram et le compte de démonstration \code{client1}.\\
+Dialogue interrompu avant confirmation & Annulation confirmée, aucune demande créée.\\
 Autre client ; client sur tableau de bord ou décision & \texttt{403}.\\
 Décision avec le consommateur arrêté & Notification reçue après redémarrage.\\
 Rejeu d'un événement & Aucun doublon.\\
 \bottomrule
 \end{tabularx}
 
-\capture{6-refus-403.png}{0.8}{Réponses de l'API aux accès interdits.}
+\capture{6-refus-403.png}{0.76}{Réponses de l'API aux accès interdits.}
 
 \section*{Conclusion}\addcontentsline{toc}{section}{Conclusion}
 Le parcours de crédit relie deux canaux de dépôt à un même service, avec une identité vérifiée et des droits appliqués côté serveur. L'outbox et la consommation idempotente rendent les notifications robustes aux arrêts et aux rejeux. Le protocole MCP permet au chatbot d'agir sur le système sans manipuler l'identité du client. Les perspectives sont un dialogue en langage naturel, la conteneurisation des services et un déploiement chiffré.

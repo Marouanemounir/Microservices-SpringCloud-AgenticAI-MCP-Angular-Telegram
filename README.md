@@ -117,8 +117,7 @@ curl -i -X PUT http://localhost:9999/demandes/$REF/decision -H "Authorization: B
 Les trois réponses attendues sont `403`.
 
 ## Captures d'écran
-Images prises sur les données de démonstration. La capture Telegram sera ajoutée dans
-`docs/captures/3-depot-telegram.png` (retirer alors les marques de commentaire autour de sa ligne).
+Images prises sur les données de démonstration.
 
 ### Connexion Keycloak
 ![Connexion Keycloak](docs/captures/1-connexion.png)
@@ -127,8 +126,14 @@ Images prises sur les données de démonstration. La capture Telegram sera ajout
 ![Dépôt depuis Angular](docs/captures/2-depot-angular.png)
 
 ### Dépôt depuis Telegram
-Fichier : `3-depot-telegram.png`
-<!-- ![Dépôt depuis Telegram](docs/captures/3-depot-telegram.png) -->
+
+Sur le bot Telegram, `client1` associe son compte, confirme un dépôt de 20 000 MAD sur 24 mois et retrouve la référence `CR-B6262368` avec `/statut`.
+
+![Liaison du compte, confirmation du dépôt et suivi sur le bot Telegram](docs/captures/3-depot-telegram.png)
+
+La même demande apparaît dans l’espace client Angular avec le canal `TELEGRAM` et le statut `EN_ATTENTE`.
+
+![Demande CR-B6262368 visible dans l’espace client Angular](docs/captures/3b-demande-telegram-angular.png)
 
 ### Tableau de bord conseiller
 ![Tableau de bord conseiller](docs/captures/4-tableau-de-bord.png)
