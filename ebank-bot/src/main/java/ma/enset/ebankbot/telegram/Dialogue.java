@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 // Dialogue piloté par le code (et non par le modèle IA)
 @Component
 public class Dialogue {
-    private static final String AIDE = "Commandes : /lier CODE (code généré dans l'application web), /credit, /annuler.";
+    private static final String AIDE = "Commandes : /lier CODE (code généré dans l'application web), /credit, /statut, /annuler.";
     private final OutilsCredit outils;
     private final Map<Long, Saisie> saisies = new ConcurrentHashMap<>();
 
@@ -22,6 +22,8 @@ public class Dialogue {
         String message = texte.trim();
         if (message.startsWith("/lier "))
             return outils.appeler("associerTelegram", Map.of("chatId", chatId, "code", message.substring(6)));
+        if (message.equalsIgnoreCase("/statut"))
+            return outils.appeler("mesDemandesTelegram", Map.of("chatId", chatId));
         if (message.equalsIgnoreCase("/annuler")) {
             saisies.remove(chatId);
             return "Demande annulée.";

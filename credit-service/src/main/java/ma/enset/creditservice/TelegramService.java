@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 // Outils MCP appelés par le bot : le client est toujours retrouvé à partir du lien vérifié
 @Service
@@ -50,5 +51,15 @@ public class TelegramService {
         } catch (ResponseStatusException e) {
             return e.getReason();
         }
+    }
+
+    @McpTool(description = "Consulter le statut des demandes du client")
+    public String mesDemandesTelegram(long chatId) {
+        var lien = liens.findById(chatId).orElse(null);
+        if (lien == null) return "Compte non associé. Utilisez /lier CODE.";
+        String liste = demandes.duClient(lien.getCustomerId()).stream()
+                .map(d -> d.getReference() + " : " + d.getMontant().longValue() + " MAD, " + d.getStatut())
+                .collect(Collectors.joining("\n"));
+        return liste.isEmpty() ? "Aucune demande." : liste;
     }
 }
