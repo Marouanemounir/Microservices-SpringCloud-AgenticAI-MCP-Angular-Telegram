@@ -30,12 +30,16 @@ public class DemandeService {
     public Demande decider(String reference, boolean accepte, String motif) {
         if (motif == null || motif.isBlank())
             throw erreur(HttpStatus.BAD_REQUEST, "Le motif est obligatoire");
-        Demande demande = repository.findById(reference)
-                .orElseThrow(() -> erreur(HttpStatus.NOT_FOUND, "Demande introuvable"));
+        Demande demande = trouver(reference);
         if (demande.getStatut() != Demande.Statut.EN_ATTENTE)
             throw erreur(HttpStatus.CONFLICT, "Demande déjà traitée");
         demande.decider(accepte, motif);
         return repository.saveAndFlush(demande);
+    }
+
+    public Demande trouver(String reference) {
+        return repository.findById(reference)
+                .orElseThrow(() -> erreur(HttpStatus.NOT_FOUND, "Demande introuvable"));
     }
 
     public List<Demande> duClient(Long customerId) {

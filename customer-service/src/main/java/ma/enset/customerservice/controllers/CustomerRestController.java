@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@org.springframework.security.access.prepost.PreAuthorize("hasAnyRole('CONSEILLER','BOT')")
 public class CustomerRestController {
     private CustomerService customerService;
 

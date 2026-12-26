@@ -32,6 +32,7 @@
         <spring-cloud.version>2025.1.4</spring-cloud.version>
     </properties>
     <dependencies>
+        <dependency><groupId>ma.enset</groupId><artifactId>common-security</artifactId><version>0.0.1-SNAPSHOT</version></dependency>
         <dependency>
             <groupId>org.springdoc</groupId>
             <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>

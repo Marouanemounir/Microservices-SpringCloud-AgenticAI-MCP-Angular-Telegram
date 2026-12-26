@@ -17,6 +17,7 @@
         <spring-ai.version>2.0.1</spring-ai.version>
     </properties>
     <modules>
+        <module>common-security</module>
         <module>discovery-service</module>
         <module>gateway-service</module>
         <module>customer-service</module>

@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 import java.util.List;
 
 @SpringBootApplication
+@org.springframework.context.annotation.Import(ma.enset.security.SecurityConfig.class)
 public class CustomerServiceApplication {
 
     public static void main(String[] args) {
