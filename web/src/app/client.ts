@@ -15,6 +15,10 @@ import { Demande } from './demande';
       <button>Déposer</button>
     </form>
     <p>{{ message() }}</p>
+    <h2>Notifications</h2>
+    <ul>
+      @for (n of notifications(); track n.eventId) { <li>{{ n.date | date: 'short' }} : {{ n.message }}</li> }
+    </ul>
     <h2>Mes demandes</h2>
     <button (click)="charger()">Actualiser</button>
     <table>
@@ -31,6 +35,7 @@ export class Client {
   duree?: number;
   demandes = signal<Demande[]>([]);
   message = signal('');
+  notifications = signal<{ eventId: string; message: string; date: string }[]>([]);
 
   constructor() {
     this.charger();
@@ -38,6 +43,7 @@ export class Client {
 
   async charger() {
     this.demandes.set(await api<Demande[]>('/demandes'));
+    this.notifications.set(await api('/notifications'));
   }
 
   async deposer() {
