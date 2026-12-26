@@ -31,6 +31,15 @@ Java 21, Maven, Node 24, Docker. Facultatif : `OPENAI_API_KEY` (agent `/chat` du
 `TELEGRAM_BOT_TOKEN` (créé avec @BotFather). Ne jamais les committer.
 
 ## Lancement
+Les ports 8761, 9999 et 8280 doivent être libres.
+
+Les variables d'environnement se définissent dans le terminal qui lance `ebank-bot`
+(le fichier `.env` n'est pas lu automatiquement) :
+```bash
+export TELEGRAM_BOT_TOKEN=votre_jeton
+export OPENAI_API_KEY=votre_cle
+```
+
 ```bash
 docker compose up -d
 mvn package
@@ -82,5 +91,53 @@ Commandes : `/credit`, `/annuler`, `/statut` (extension choisie : suivi des dema
 docker compose exec postgres psql -U ebank -d credit_db -c "update evenement set publie=false"
 ```
 
+## Tester les refus d'accès (403)
+Obtenir un jeton pour chaque client :
+```bash
+token() { curl -s http://localhost:8280/realms/ebank/protocol/openid-connect/token -d grant_type=password -d client_id=ebank-web -d username=$1 -d password=demo123 | sed 's/.*"access_token":"\([^"]*\)".*/\1/'; }
+```
+Indiquer la référence d'une demande de client1 :
+```bash
+REF=CR-XXXXXXXX
+```
+Un autre client consulte la demande :
+```bash
+curl -i http://localhost:9999/demandes/$REF -H "Authorization: Bearer $(token client2)"
+```
+Un client accède au tableau de bord :
+```bash
+curl -i http://localhost:9999/demandes/stats -H "Authorization: Bearer $(token client1)"
+```
+Un client prend une décision :
+```bash
+curl -i -X PUT http://localhost:9999/demandes/$REF/decision -H "Authorization: Bearer $(token client1)" -H "Content-Type: application/json" -d '{"accepte":true,"motif":"test"}'
+```
+Les trois réponses attendues sont `403`.
+
 ## Captures d'écran
-À ajouter dans `docs/captures/`.
+Enregistrer chaque image dans `docs/captures/` sous le nom indiqué, puis retirer les marques
+de commentaire autour de sa ligne.
+
+### Connexion Keycloak
+Fichier : `1-connexion.png`
+<!-- ![Connexion Keycloak](docs/captures/1-connexion.png) -->
+
+### Dépôt depuis Angular
+Fichier : `2-depot-angular.png`
+<!-- ![Dépôt depuis Angular](docs/captures/2-depot-angular.png) -->
+
+### Dépôt depuis Telegram
+Fichier : `3-depot-telegram.png`
+<!-- ![Dépôt depuis Telegram](docs/captures/3-depot-telegram.png) -->
+
+### Tableau de bord conseiller
+Fichier : `4-tableau-de-bord.png`
+<!-- ![Tableau de bord conseiller](docs/captures/4-tableau-de-bord.png) -->
+
+### Notification du client
+Fichier : `5-notification.png`
+<!-- ![Notification du client](docs/captures/5-notification.png) -->
+
+### Refus 403
+Fichier : `6-refus-403.png`
+<!-- ![Refus 403](docs/captures/6-refus-403.png) -->
